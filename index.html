@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NeuroAgent • Interactive Neural Network Visualizer</title>
+    <meta
+      name="description"
+      content="Educational real-time neural network visualization for autonomous AI agents."
+    />
+  </head>
+  <body>
+    <header class="header">
+      <div>
+        <h1 class="header__title">
+          <span class="header__icon" aria-hidden="true">🧠</span>
+          NeuroAgent
+        </h1>
+        <p class="header__tagline">
+          Real-time neural network visualization for autonomous AI agents
+        </p>
+      </div>
+      <div class="header__badges">
+        <span class="badge">Educational demo</span>
+        <span class="badge badge--live">Live inference</span>
+        <label class="quality">
+          <span class="visually-hidden">Visual quality</span>
+          <select id="quality-select" class="quality__select" aria-label="Visual quality">
+            <option value="high" selected>Quality: High</option>
+            <option value="low">Quality: Low</option>
+          </select>
+        </label>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="panel panel--inputs" aria-labelledby="inputs-heading">
+        <h2 id="inputs-heading" class="panel__title">Agent sensors / inputs</h2>
+
+        <div class="mode-toggle" role="group" aria-label="Control mode">
+          <button type="button" id="btn-manual" class="mode-btn mode-btn--active">Manual control</button>
+          <button type="button" id="btn-sim" class="mode-btn">Autonomous sim</button>
+        </div>
+
+        <div id="input-sliders" class="input-sliders"></div>
+
+        <div class="controls">
+          <button type="button" id="btn-reset-inputs">Reset inputs</button>
+          <button type="button" id="preset-starving">Preset: Starving</button>
+          <button type="button" id="preset-thirsty">Preset: Thirsty night</button>
+          <button type="button" id="preset-fox">Preset: Fox nearby</button>
+        </div>
+
+        <p class="explanation">
+          These values represent the agent’s sensory inputs and internal state. In a full system they would come
+          from the environment and body.
+        </p>
+      </section>
+
+      <section class="panel panel--brain" aria-labelledby="brain-heading">
+        <div class="viz-header">
+          <div>
+            <h2 id="brain-heading" class="panel__title panel__title--inline">Neural network “brain”</h2>
+            <p class="layer-info" id="network-stats"></p>
+          </div>
+          <div class="viz-header__actions">
+            <button type="button" id="btn-randomize" class="btn btn--primary">Randomize weights</button>
+            <button type="button" id="live-btn" class="btn btn--live" aria-pressed="true">
+              Live signals: on
+            </button>
+          </div>
+        </div>
+
+        <div id="nn-mount" class="nn-mount"></div>
+
+        <div class="legend" aria-hidden="false">
+          <div class="legend__item">
+            <span class="legend__swatch legend__swatch--pos"></span>
+            <span>Positive weight (excite)</span>
+          </div>
+          <div class="legend__item">
+            <span class="legend__swatch legend__swatch--neg"></span>
+            <span>Negative weight (inhibit)</span>
+          </div>
+          <div class="legend__item legend__item--dash">
+            <span class="legend__dash" aria-hidden="true"></span>
+            <span>Line weight ≈ signal strength; dashed = inhibit (color-blind cue)</span>
+          </div>
+        </div>
+
+        <div class="controls controls--wrap">
+          <div class="arch-row">
+            <label class="arch-label" for="h1-slider">Hidden layer 1</label>
+            <input type="range" id="h1-slider" min="3" max="12" step="1" value="6" />
+            <span id="h1-val" class="arch-val">6</span>
+            <label class="arch-label" for="h2-slider">Hidden layer 2</label>
+            <input type="range" id="h2-slider" min="3" max="12" step="1" value="6" />
+            <span id="h2-val" class="arch-val">6</span>
+          </div>
+          <div class="arch-row arch-row--btns">
+            <button type="button" id="btn-activation" class="btn">Activation: <span id="act-name">Sigmoid</span></button>
+            <button type="button" id="btn-animate-flow" class="btn">Animate signal flow</button>
+          </div>
+        </div>
+
+        <p class="explanation">
+          This multi-layer perceptron maps sensors through weighted connections and nonlinear activations to
+          behavior outputs. Toggle quality if GPU fan spins up.
+        </p>
+      </section>
+
+      <section class="panel panel--outputs" aria-labelledby="outputs-heading">
+        <h2 id="outputs-heading" class="panel__title">Output decisions</h2>
+        <div id="output-list" class="output-list" tabindex="0"></div>
+
+        <h3 id="sim-heading" class="panel__subtitle">Live simulation view</h3>
+        <div id="sim-mount" class="sim-mount"></div>
+
+        <div id="agent-status" class="status-bar"></div>
+
+        <div class="controls">
+          <button type="button" id="btn-reset-world">Reset world</button>
+          <button type="button" id="pause-btn">Pause sim</button>
+          <button type="button" id="btn-exit-manual">Exit to manual</button>
+        </div>
+
+        <p class="explanation explanation--small">
+          In autonomous mode, drives change over time and the network steers the agent. Keyboard:
+          <kbd>R</kbd> randomize,
+          <kbd>A</kbd> animate flow,
+          <kbd>S</kbd> toggle mode,
+          <kbd>P</kbd> pause (sim),
+          <kbd>?</kbd> help.
+        </p>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

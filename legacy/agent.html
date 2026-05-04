@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroAgent • Interactive Neural Network Visualizer</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+        
+        :root {
+            --bg: #0a0c14;
+            --panel: #12151f;
+            --accent: #00ff9d;
+            --accent2: #00cc7a;
+            --text: #e0e7ff;
+            --text-dim: #8b9dc7;
+            --danger: #ff4757;
+            --warning: #ffd93d;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', system_ui, sans-serif;
+            line-height: 1.5;
+            overflow-x: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(90deg, #0a0c14, #12151f);
+            border-bottom: 1px solid #1f2535;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .header h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 28px;
+            font-weight: 600;
+            background: linear-gradient(90deg, #00ff9d, #00cc7a);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .header .badge {
+            background: #1a2333;
+            color: var(--accent);
+            font-size: 12px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            border: 1px solid #00ff9d33;
+            font-weight: 500;
+        }
+        
+        .main {
+            display: grid;
+            grid-template-columns: 280px 1fr 320px;
+            gap: 16px;
+            padding: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        .panel {
+            background: var(--panel);
+            border: 1px solid #1f2535;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .panel h2 {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .panel h2::before {
+            content: '';
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background: var(--accent);
+            border-radius: 50%;
+        }
+        
+        .input-group {
+            margin-bottom: 14px;
+        }
+        
+        .input-group label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 6px;
+            color: var(--text-dim);
+        }
+        
+        .input-group .value {
+            font-family: monospace;
+            color: var(--accent);
+            font-weight: 600;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent);
+            background: #1a2333;
+            height: 6px;
+            border-radius: 3px;
+        }
+        
+        .slider-container {
+            position: relative;
+        }
+        
+        .mode-toggle {
+            display: flex;
+            background: #1a2333;
+            border-radius: 9999px;
+            padding: 4px;
+            margin-bottom: 20px;
+        }
+        
+        .mode-btn {
+            flex: 1;
+            padding: 8px 16px;
+            border: none;
+            background: transparent;
+            color: var(--text-dim);
+            font-size: 13px;
+            font-weight: 500;
+            border-radius: 9999px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .mode-btn.active {
+            background: var(--accent);
+            color: #0a0c14;
+            font-weight: 600;
+        }
+        
+        #nn-canvas {
+            background: #0d111a;
+            border: 1px solid #1f2535;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 820px;
+            height: auto;
+            box-shadow: inset 0 0 40px rgba(0, 255, 157, 0.03);
+        }
+        
+        .viz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .layer-info {
+            font-size: 11px;
+            font-family: monospace;
+            color: var(--text-dim);
+        }
+        
+        .output-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            margin-bottom: 6px;
+            background: #1a2333;
+            border-radius: 8px;
+            border: 1px solid #2a3448;
+            transition: all 0.2s ease;
+        }
+        
+        .output-item.active {
+            background: #003322;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 1px var(--accent);
+        }
+        
+        .output-item .label {
+            flex: 1;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        
+        .output-item .bar {
+            flex: 1;
+            height: 6px;
+            background: #2a3448;
+            border-radius: 3px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .output-item .bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            transition: width 0.1s linear;
+        }
+        
+        .output-item .pct {
+            font-family: monospace;
+            font-size: 12px;
+            width: 48px;
+            text-align: right;
+            color: var(--accent);
+        }
+        
+        .sim-canvas {
+            background: #0d111a;
+            border: 1px solid #1f2535;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 300px;
+            image-rendering: crisp-edges;
+        }
+        
+        .status-bar {
+            display: flex;
+            gap: 12px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .status-pill {
+            background: #1a2333;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .status-pill span {
+            font-family: monospace;
+            color: var(--accent);
+        }
+        
+        button {
+            background: #1a2333;
+            color: var(--text);
+            border: 1px solid #2a3448;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        button:hover {
+            background: #243040;
+            border-color: var(--accent);
+        }
+        
+        button.primary {
+            background: var(--accent);
+            color: #0a0c14;
+            border-color: var(--accent);
+            font-weight: 600;
+        }
+        
+        button.primary:hover {
+            background: var(--accent2);
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 16px;
+        }
+        
+        .explanation {
+            font-size: 12px;
+            color: var(--text-dim);
+            line-height: 1.6;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #1f2535;
+        }
+        
+        .legend {
+            display: flex;
+            gap: 16px;
+            font-size: 11px;
+            margin-top: 8px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+        
+        .section-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-dim);
+            margin-bottom: 8px;
+        }
+        
+        .highlight {
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(0, 255, 157, 0.4); }
+            50% { box-shadow: 0 0 0 8px rgba(0, 255, 157, 0); }
+        }
+        
+        .nvidia-style {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            font-size: 10px;
+            color: #00ff9d44;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <h1>
+                <span>🧠</span> 
+                NeuroAgent
+            </h1>
+            <div style="font-size: 13px; color: var(--text-dim); margin-left: 44px;">Real-time Neural Network Visualization for Autonomous AI Agents</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div class="badge">EDUCATIONAL DEMO</div>
+            <div class="badge" style="background:#1a2333; border-color:#ff475733; color:#ff4757;">LIVE INFERENCE</div>
+        </div>
+    </div>
+
+    <div class="main">
+        <!-- LEFT: INPUTS -->
+        <div class="panel">
+            <h2>Agent Sensors / Inputs</h2>
+            
+            <div class="mode-toggle">
+                <button id="btn-manual" class="mode-btn active" onclick="switchMode('manual')">Manual Control</button>
+                <button id="btn-sim" class="mode-btn" onclick="switchMode('sim')">Autonomous Sim</button>
+            </div>
+            
+            <div id="input-sliders">
+                <!-- Populated by JS -->
+            </div>
+            
+            <div class="controls">
+                <button onclick="resetInputs()">Reset Inputs</button>
+                <button onclick="applyPreset('starving')">Preset: Starving</button>
+                <button onclick="applyPreset('thirsty-night')">Preset: Thirsty Night</button>
+                <button onclick="applyPreset('fox-danger')">Preset: Fox Nearby</button>
+            </div>
+            
+            <div class="explanation">
+                These values represent the agent's current <strong>sensory inputs</strong> and internal state. 
+                In a real system these would come from the environment (vision, smell, proprioception) and internal drives.
+            </div>
+        </div>
+
+        <!-- CENTER: NEURAL NETWORK -->
+        <div class="panel" style="position: relative; min-width: 0;">
+            <div class="viz-header">
+                <div>
+                    <h2 style="margin-bottom: 4px;">Neural Network "Brain"</h2>
+                    <div class="layer-info" id="network-stats">9 → 6 → 6 → 13 neurons | Sigmoid activation</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <button onclick="randomizeWeights()" class="primary" style="padding: 6px 14px; font-size: 12px;">🎲 Randomize Weights</button>
+                    <button onclick="toggleLiveSignals()" id="live-btn" 
+                            style="padding: 6px 12px; font-size: 11px; background:#1a2333; border:1px solid #00ff9d55; color:#00ff9d;">
+                        ⚡ Live Signals: ON
+                    </button>
+                </div>
+            </div>
+            
+            <canvas id="nn-canvas" width="820" height="620"></canvas>
+            
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: #00ff9d;"></div>
+                    <span style="font-size:11px;">Positive weight (excite)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: #ff4757;"></div>
+                    <span style="font-size:11px;">Negative weight (inhibit)</span>
+                </div>
+                <div class="legend-item">
+                    <span style="font-size:11px;">Node brightness = activation strength</span>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <label style="font-size:12px; color:var(--text-dim);">Hidden Layer 1 neurons:</label>
+                    <input type="range" id="h1-slider" min="3" max="12" step="1" value="6" style="width:120px;" oninput="updateArchitecture()">
+                    <span id="h1-val" style="font-family:monospace; color:var(--accent); width:20px;">6</span>
+                    
+                    <label style="font-size:12px; color:var(--text-dim); margin-left:12px;">Hidden Layer 2:</label>
+                    <input type="range" id="h2-slider" min="3" max="12" step="1" value="6" style="width:120px;" oninput="updateArchitecture()">
+                    <span id="h2-val" style="font-family:monospace; color:var(--accent); width:20px;">6</span>
+                </div>
+                
+                <div style="margin-top:8px;">
+                    <button onclick="cycleActivation()" style="font-size:12px; padding:6px 12px;">Activation: <span id="act-name">Sigmoid</span> (click to cycle)</button>
+                    <button onclick="animateSignalFlow()" style="font-size:12px; padding:6px 12px; margin-left:8px;">▶ Animate Signal Flow</button>
+                </div>
+            </div>
+            
+            <div class="explanation">
+                This is a <strong>Multi-Layer Perceptron (MLP)</strong>. 
+                Sensory inputs flow through weighted connections → hidden layers compute features → output layer decides behavior.
+                <br><br>
+                <strong>How it works:</strong> Each neuron calculates a weighted sum of its inputs + bias, then applies a non-linear activation function. 
+                This allows the network to learn complex decision boundaries (e.g. "flee if fox is close AND hungry" vs simple if-then rules).
+            </div>
+            
+            <div class="nvidia-style">INSPIRED BY NVIDIA AI AGENT DEMOS</div>
+        </div>
+
+        <!-- RIGHT: OUTPUTS + SIM -->
+        <div class="panel">
+            <h2>Output Decisions</h2>
+            <div id="output-list" style="max-height: 320px; overflow-y: auto; margin-bottom: 16px;">
+                <!-- Populated dynamically -->
+            </div>
+            
+            <div style="margin-top: 20px;">
+                <h2 style="font-size:14px; margin-bottom:8px;">Live Simulation View</h2>
+                <canvas id="sim-canvas" class="sim-canvas" width="300" height="300"></canvas>
+                
+                <div class="status-bar" id="agent-status">
+                    <!-- JS populated -->
+                </div>
+                
+                <div class="controls" style="margin-top:12px;">
+                    <button onclick="resetSimulation()" style="font-size:12px;">⟲ Reset World</button>
+                    <button id="pause-btn" onclick="togglePause()" style="font-size:12px;">⏸ Pause Sim</button>
+                    <button onclick="switchMode('manual')" style="font-size:12px;">Exit to Manual</button>
+                </div>
+            </div>
+            
+            <div class="explanation" style="font-size:11.5px; margin-top:16px;">
+                In <strong>Autonomous mode</strong> the agent has internal drives (hunger, thirst, health) that change over time. 
+                The neural network continuously reads sensors and chooses actions that drive movement in the world.
+                <br><br>
+                <strong>Goal of this demo:</strong> Understand how raw sensor data becomes intelligent behavior through layered computation.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== CONFIG & STATE ====================
+        let mode = 'manual'; // 'manual' or 'sim'
+        let paused = false;
+        
+        const inputLabels = [
+            "Hunger Level", "Food Distance", "Smell Fox", "Fox Distance",
+            "Thirst Level", "Buddy Distance", "Water Distance", "Health Level", "Day Time"
+        ];
+        
+        let currentInputValues = [0.45, 0.62, 0.18, 0.75, 0.33, 0.55, 0.48, 0.82, 0.41];
+        
+        const outputLabels = [
+            "Go Towards Food", "Eat", "Hide", "Flee", "Idle", "Roaming",
+            "Go Towards Water", "Drink", "Suicide", "Die", "Sex", "Alerted", "Sleep"
+        ];
+        
+        let layerSizes = [9, 6, 6, 13];
+        let currentActivation = 'sigmoid';
+        
+        let w1 = [], w2 = [], w3 = [];
+        let b1 = [], b2 = [], b3 = [];
+        
+        let activations = [[], [], [], []]; // will hold current layer activations
+        
+        // Simulation state
+        let agent = { x: 150, y: 150, vx: 0, vy: 0 };
+        let food = { x: 70, y: 70 };
+        let water = { x: 230, y: 230 };
+        let fox = { x: 200, y: 90, vx: 0.8, vy: -0.6 };
+        let internalHunger = 0.4;
+        let internalThirst = 0.35;
+        let internalHealth = 0.9;
+        let simTime = 0.4;
+        let lastAction = "";
+        
+        let animationFrame = null;
+        
+        // ==================== LIVE SIGNAL ANIMATION STATE ====================
+        let animationTime = 0;
+        let liveSignalsEnabled = true;
+        let activeSignals = [];   // {layer, src, dst, progress, speed, strength, hue}
+        let lastSpawnTime = 0;
+        
+        // ==================== ACTIVATION FUNCTIONS ====================
+        function sigmoid(x) {
+            x = Math.max(-30, Math.min(30, x));
+            return 1 / (1 + Math.exp(-x));
+        }
+        
+        function relu(x) {
+            return Math.max(0, x);
+        }
+        
+        function tanhAct(x) {
+            return Math.tanh(x);
+        }
+        
+        function getActivationFunc() {
+            if (currentActivation === 'sigmoid') return sigmoid;
+            if (currentActivation === 'relu') return relu;
+            if (currentActivation === 'tanh') return tanhAct;
+            return sigmoid;
+        }
+        
+        function cycleActivation() {
+            if (currentActivation === 'sigmoid') currentActivation = 'relu';
+            else if (currentActivation === 'relu') currentActivation = 'tanh';
+            else currentActivation = 'sigmoid';
+            
+            document.getElementById('act-name').textContent = currentActivation.charAt(0).toUpperCase() + currentActivation.slice(1);
+            updateAllVisualizations();
+        }
+        
+        // ==================== WEIGHT INITIALIZATION ====================
+        function initWeights() {
+            const rand = () => (Math.random() - 0.5) * 1.8;
+            
+            // Input (9) → Hidden1
+            w1 = [];
+            b1 = [];
+            for (let i = 0; i < layerSizes[0]; i++) {
+                w1[i] = [];
+                for (let j = 0; j < layerSizes[1]; j++) {
+                    w1[i][j] = rand();
+                }
+            }
+            for (let j = 0; j < layerSizes[1]; j++) b1[j] = (Math.random() - 0.5) * 0.8;
+            
+            // Hidden1 → Hidden2
+            w2 = [];
+            b2 = [];
+            for (let i = 0; i < layerSizes[1]; i++) {
+                w2[i] = [];
+                for (let j = 0; j < layerSizes[2]; j++) {
+                    w2[i][j] = rand();
+                }
+            }
+            for (let j = 0; j < layerSizes[2]; j++) b2[j] = (Math.random() - 0.5) * 0.6;
+            
+            // Hidden2 → Output (13)
+            w3 = [];
+            b3 = [];
+            for (let i = 0; i < layerSizes[2]; i++) {
+                w3[i] = [];
+                for (let j = 0; j < layerSizes[3]; j++) {
+                    w3[i][j] = rand();
+                }
+            }
+            for (let j = 0; j < layerSizes[3]; j++) b3[j] = (Math.random() - 0.5) * 0.4;
+            
+            console.log('%c[NeuroAgent] Weights randomized. New brain initialized.', 'color:#00ff9d');
+        }
+        
+        function updateArchitecture() {
+            const h1 = parseInt(document.getElementById('h1-slider').value);
+            const h2 = parseInt(document.getElementById('h2-slider').value);
+            
+            document.getElementById('h1-val').textContent = h1;
+            document.getElementById('h2-val').textContent = h2;
+            
+            layerSizes[1] = h1;
+            layerSizes[2] = h2;
+            
+            initWeights(); // new architecture needs new weights
+            updateAllVisualizations();
+        }
+        
+        // ==================== FORWARD PASS ====================
+        function computeForward(inputs) {
+            const actFunc = getActivationFunc();
+            let layerActs = [inputs.slice()]; // layer 0 = inputs (copy)
+            
+            // Hidden Layer 1
+            let h1 = new Array(layerSizes[1]).fill(0);
+            for (let j = 0; j < layerSizes[1]; j++) {
+                let sum = b1[j];
+                for (let i = 0; i < layerSizes[0]; i++) {
+                    sum += inputs[i] * w1[i][j];
+                }
+                h1[j] = actFunc(sum);
+            }
+            layerActs.push(h1);
+            
+            // Hidden Layer 2
+            let h2 = new Array(layerSizes[2]).fill(0);
+            for (let j = 0; j < layerSizes[2]; j++) {
+                let sum = b2[j];
+                for (let i = 0; i < layerSizes[1]; i++) {
+                    sum += h1[i] * w2[i][j];
+                }
+                h2[j] = actFunc(sum);
+            }
+            layerActs.push(h2);
+            
+            // Output Layer
+            let out = new Array(layerSizes[3]).fill(0);
+            for (let j = 0; j < layerSizes[3]; j++) {
+                let sum = b3[j];
+                for (let i = 0; i < layerSizes[2]; i++) {
+                    sum += h2[i] * w3[i][j];
+                }
+                out[j] = actFunc(sum);
+            }
+            layerActs.push(out);
+            
+            return layerActs;
+        }
+        
+        // ==================== LIVE SIGNAL SPAWNER (real-time reactive) ====================
+        function spawnSignals(layerActivations) {
+            if (!liveSignalsEnabled || !layerActivations || layerActivations.length < 4) return;
+            
+            // Keep some existing signals for continuity, but refresh strong paths
+            const newSignals = [];
+            const maxSignals = 45;
+            
+            // Layer 0->1 (input to hidden1)
+            const wMat0 = w1;
+            for (let i = 0; i < layerSizes[0]; i++) {
+                for (let j = 0; j < layerSizes[1]; j++) {
+                    const flow = layerActivations[0][i] * Math.abs(wMat0[i][j]);
+                    if (flow > 0.18) {
+                        const strength = Math.min(1.0, flow * 1.6);
+                        const num = (strength > 0.55 && Math.random() > 0.6) ? 2 : 1;
+                        for (let k = 0; k < num; k++) {
+                            if (newSignals.length < maxSignals) {
+                                newSignals.push({
+                                    layer: 0,
+                                    src: i,
+                                    dst: j,
+                                    progress: k * 0.35 + (Math.random() * 0.15),
+                                    speed: 0.75 + Math.random() * 0.7,
+                                    strength: strength,
+                                    hue: wMat0[i][j] > 0 ? 145 : 355   // green or red-ish
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            
+            // Layer 1->2
+            const wMat1 = w2;
+            for (let i = 0; i < layerSizes[1]; i++) {
+                for (let j = 0; j < layerSizes[2]; j++) {
+                    const flow = layerActivations[1][i] * Math.abs(wMat1[i][j]);
+                    if (flow > 0.20) {
+                        const strength = Math.min(1.0, flow * 1.5);
+                        const num = (strength > 0.5 && Math.random() > 0.65) ? 2 : 1;
+                        for (let k = 0; k < num; k++) {
+                            if (newSignals.length < maxSignals) {
+                                newSignals.push({
+                                    layer: 1,
+                                    src: i,
+                                    dst: j,
+                                    progress: k * 0.4 + (Math.random() * 0.2),
+                                    speed: 0.85 + Math.random() * 0.55,
+                                    strength: strength,
+                                    hue: wMat1[i][j] > 0 ? 140 : 0
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            
+            // Layer 2->3 (hidden2 to output) - lower threshold so decisions light up nicely
+            const wMat2 = w3;
+            for (let i = 0; i < layerSizes[2]; i++) {
+                for (let j = 0; j < layerSizes[3]; j++) {
+                    const flow = layerActivations[2][i] * Math.abs(wMat2[i][j]);
+                    if (flow > 0.12) {
+                        const strength = Math.min(1.0, flow * 1.8);
+                        const num = (strength > 0.45) ? (Math.random() > 0.4 ? 2 : 1) : 1;
+                        for (let k = 0; k < num; k++) {
+                            if (newSignals.length < maxSignals) {
+                                newSignals.push({
+                                    layer: 2,
+                                    src: i,
+                                    dst: j,
+                                    progress: k * 0.3 + (Math.random() * 0.25),
+                                    speed: 0.9 + Math.random() * 0.5,
+                                    strength: strength,
+                                    hue: wMat2[i][j] > 0 ? 135 : 5
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            
+            activeSignals = newSignals;
+        }
+        
+        // ==================== VISUALIZATION: NEURAL NET ====================
+        function drawNeuralNetwork(layerActivations, time = 0) {
+            const canvas = document.getElementById('nn-canvas');
+            const ctx = canvas.getContext('2d', { alpha: true });
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const layerCount = layerSizes.length;
+            const marginX = 70;
+            const usableWidth = canvas.width - marginX * 2;
+            const layerSpacing = usableWidth / (layerCount - 1);
+            
+            const nodeRadius = 13;
+            const verticalSpacingFactor = 2.35;
+            
+            // Calculate positions for every neuron
+            let positions = [];
+            for (let l = 0; l < layerCount; l++) {
+                const n = layerSizes[l];
+                const layerHeight = (n - 1) * (nodeRadius * verticalSpacingFactor);
+                const startY = (canvas.height - layerHeight) / 2;
+                
+                let layerPos = [];
+                for (let i = 0; i < n; i++) {
+                    layerPos.push({
+                        x: marginX + l * layerSpacing,
+                        y: startY + i * (nodeRadius * verticalSpacingFactor)
+                    });
+                }
+                positions.push(layerPos);
+            }
+            
+            // Draw connections (behind nodes) — NOW DYNAMIC based on real-time signal flow
+            for (let l = 0; l < layerCount - 1; l++) {
+                const srcActs = layerActivations[l];
+                const wMat = (l === 0) ? w1 : (l === 1) ? w2 : w3;
+                
+                for (let i = 0; i < layerSizes[l]; i++) {
+                    for (let j = 0; j < layerSizes[l + 1]; j++) {
+                        const p1 = positions[l][i];
+                        const p2 = positions[l + 1][j];
+                        const weight = wMat[i][j];
+                        
+                        // Real signal flow strength = source activation × |weight|
+                        const flow = srcActs[i] * Math.abs(weight);
+                        
+                        // Dynamic visuals — connections now legitimately "light up" with activity
+                        const alpha = Math.min(0.92, flow * 0.95 + 0.06);
+                        const lineWidth = Math.max(0.7, flow * 2.4);
+                        
+                        // Stronger glow for high-flow connections
+                        if (flow > 0.35) {
+                            ctx.shadowColor = weight > 0 ? '#00ff9d' : '#ff4757';
+                            ctx.shadowBlur = 6 + flow * 5;
+                        } else {
+                            ctx.shadowBlur = 0;
+                        }
+                        
+                        ctx.strokeStyle = weight > 0 
+                            ? `rgba(0, 255, 157, ${alpha})` 
+                            : `rgba(255, 71, 87, ${alpha})`;
+                        ctx.lineWidth = lineWidth;
+                        
+                        ctx.beginPath();
+                        ctx.moveTo(p1.x + nodeRadius * 0.9, p1.y);
+                        ctx.lineTo(p2.x - nodeRadius * 0.9, p2.y);
+                        ctx.stroke();
+                        ctx.shadowBlur = 0;
+                    }
+                }
+            }
+            
+            // Draw neurons
+            const layerNames = ["INPUT LAYER", "HIDDEN LAYER 1", "HIDDEN LAYER 2", "OUTPUT LAYER"];
+            
+            for (let l = 0; l < layerCount; l++) {
+                const acts = layerActivations[l];
+                const n = layerSizes[l];
+                
+                for (let i = 0; i < n; i++) {
+                    const pos = positions[l][i];
+                    const act = acts[i];
+                    
+                    // Glow effect for high activation
+                    if (act > 0.65) {
+                        ctx.shadowColor = l === layerCount - 1 ? '#ffd93d' : '#00ff9d';
+                        ctx.shadowBlur = 12;
+                    } else {
+                        ctx.shadowBlur = 0;
+                    }
+                    
+                    // Node fill color based on activation
+                    let hue = 200 - (act * 160); // blue (low) → cyan/green (high)
+                    if (l === layerCount - 1) hue = 55 - (act * 30); // outputs more yellow
+                    
+                    ctx.fillStyle = `hsla(${hue}, 95%, ${45 + act * 35}%, 1)`;
+                    ctx.beginPath();
+                    ctx.arc(pos.x, pos.y, nodeRadius, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.shadowBlur = 0;
+                    
+                    // Border
+                    ctx.strokeStyle = act > 0.7 ? '#ffffff' : '#334455';
+                    ctx.lineWidth = act > 0.7 ? 2.2 : 1.2;
+                    ctx.stroke();
+                    
+                    // Activation value inside node
+                    ctx.fillStyle = act > 0.55 ? '#0a0c14' : '#e0e7ff';
+                    ctx.font = act > 0.7 ? 'bold 9px monospace' : '9px monospace';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(act.toFixed(2), pos.x, pos.y);
+                }
+                
+                // Layer header
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#00ff9d';
+                ctx.font = 'bold 11px Inter, system-ui';
+                ctx.textAlign = 'center';
+                ctx.fillText(layerNames[l], positions[l][0].x, 22);
+                
+                ctx.fillStyle = '#6b7a99';
+                ctx.font = '10px monospace';
+                ctx.fillText(`Neurons: ${n}`, positions[l][0].x, 38);
+                
+                if (l > 0 && l < layerCount - 1) {
+                    ctx.fillText(`Activation: ${currentActivation}`, positions[l][0].x, 50);
+                }
+            }
+            
+            // ==================== ANIMATED LIVE SIGNALS (impressive real-time flow) ====================
+            // Draw moving particles along high-flow connections — now truly reactive to inputs
+            if (liveSignalsEnabled && activeSignals.length > 0 && time > 0) {
+                ctx.shadowBlur = 0;
+                for (let s = 0; s < activeSignals.length; s++) {
+                    const sig = activeSignals[s];
+                    if (sig.progress > 1.05) continue;
+                    
+                    const l = sig.layer;
+                    const p1 = positions[l][sig.src];
+                    const p2 = positions[l + 1][sig.dst];
+                    
+                    // Interpolate position along the line
+                    const t = Math.max(0, Math.min(1, sig.progress));
+                    const px = p1.x + (p2.x - p1.x) * t;
+                    const py = p1.y + (p2.y - p1.y) * t;
+                    
+                    // Particle size and brightness based on strength
+                    const size = 2.2 + sig.strength * 2.8;
+                    const alpha = (1 - Math.abs(t - 0.5) * 1.1) * sig.strength * 0.95;
+                    
+                    // Glowing particle
+                    ctx.shadowColor = `hsla(${sig.hue}, 100%, 65%, 1)`;
+                    ctx.shadowBlur = 8 + sig.strength * 6;
+                    
+                    ctx.fillStyle = `hsla(${sig.hue}, 95%, 75%, ${Math.max(0.3, alpha)})`;
+                    ctx.beginPath();
+                    ctx.arc(px, py, size, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Bright core
+                    ctx.shadowBlur = 2;
+                    ctx.fillStyle = `hsla(${sig.hue}, 100%, 95%, ${alpha * 0.9})`;
+                    ctx.beginPath();
+                    ctx.arc(px, py, size * 0.45, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.shadowBlur = 0;
+                }
+            }
+            
+            // Input labels (left side)
+            ctx.font = '10px monospace';
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#8b9dc7';
+            for (let i = 0; i < layerSizes[0]; i++) {
+                const short = inputLabels[i].length > 11 ? inputLabels[i].substring(0, 9) + '…' : inputLabels[i];
+                ctx.fillText(short, positions[0][i].x - nodeRadius - 8, positions[0][i].y + 3);
+            }
+            
+            // Output labels (right side)
+            ctx.textAlign = 'left';
+            for (let i = 0; i < layerSizes[3]; i++) {
+                const label = outputLabels[i];
+                const isActive = layerActivations[3][i] > 0.62;
+                ctx.fillStyle = isActive ? '#ffd93d' : '#8b9dc7';
+                ctx.font = isActive ? 'bold 10px Inter' : '10px monospace';
+                ctx.fillText(label, positions[3][i].x + nodeRadius + 8, positions[3][i].y + 3);
+            }
+            
+            // Update stats
+            document.getElementById('network-stats').innerHTML = 
+                `${layerSizes[0]} → ${layerSizes[1]} → ${layerSizes[2]} → ${layerSizes[3]} neurons &nbsp;|&nbsp; ${currentActivation} activation`;
+        }
+        
+        // ==================== OUTPUT PANEL ====================
+        function updateOutputPanel(outputActivations) {
+            const container = document.getElementById('output-list');
+            container.innerHTML = '';
+            
+            let maxVal = 0;
+            let maxIdx = 0;
+            outputActivations.forEach((val, idx) => {
+                if (val > maxVal) { maxVal = val; maxIdx = idx; }
+            });
+            
+            outputActivations.forEach((val, idx) => {
+                const item = document.createElement('div');
+                item.className = `output-item ${val > 0.62 ? 'active highlight' : ''}`;
+                
+                const pct = (val * 100).toFixed(1);
+                
+                item.innerHTML = `
+                    <div class="label">${outputLabels[idx]}</div>
+                    <div class="bar">
+                        <div class="bar-fill" style="width: ${val * 100}%"></div>
+                    </div>
+                    <div class="pct">${pct}%</div>
+                `;
+                
+                if (idx === maxIdx && val > 0.55) {
+                    item.style.boxShadow = '0 0 0 2px #ffd93d33';
+                }
+                
+                container.appendChild(item);
+            });
+        }
+        
+        // ==================== SIMULATION DRAW ====================
+        function drawSimulation() {
+            const canvas = document.getElementById('sim-canvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Background grid
+            ctx.strokeStyle = '#1f2535';
+            ctx.lineWidth = 1;
+            for (let x = 20; x < 300; x += 30) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, 300);
+                ctx.stroke();
+            }
+            for (let y = 20; y < 300; y += 30) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(300, y);
+                ctx.stroke();
+            }
+            
+            // Food (green square)
+            ctx.fillStyle = '#00cc7a';
+            ctx.fillRect(food.x - 8, food.y - 8, 16, 16);
+            ctx.strokeStyle = '#00ff9d';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(food.x - 8, food.y - 8, 16, 16);
+            
+            // Water (blue circle)
+            ctx.fillStyle = '#3b82f6';
+            ctx.beginPath();
+            ctx.arc(water.x, water.y, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#60a5fa';
+            ctx.stroke();
+            
+            // Fox (red triangle-ish)
+            ctx.fillStyle = '#ff4757';
+            ctx.beginPath();
+            ctx.moveTo(fox.x, fox.y - 9);
+            ctx.lineTo(fox.x - 8, fox.y + 7);
+            ctx.lineTo(fox.x + 8, fox.y + 7);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#ff6b81';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            
+            // Agent (main circle + direction)
+            const agentColor = internalHealth < 0.3 ? '#888888' : (internalHunger > 0.85 ? '#ffd93d' : '#ffffff');
+            ctx.fillStyle = agentColor;
+            ctx.beginPath();
+            ctx.arc(agent.x, agent.y, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#e0e7ff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            // Direction indicator
+            const angle = Math.atan2(agent.vy, agent.vx);
+            ctx.strokeStyle = '#00ff9d';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(agent.x, agent.y);
+            ctx.lineTo(
+                agent.x + Math.cos(angle) * 16,
+                agent.y + Math.sin(angle) * 16
+            );
+            ctx.stroke();
+            
+            // Status text
+            ctx.fillStyle = '#e0e7ff';
+            ctx.font = '10px monospace';
+            ctx.textAlign = 'center';
+            if (lastAction) {
+                ctx.fillText(lastAction, agent.x, agent.y - 20);
+            }
+            
+            // Day/night indicator
+            const isNight = simTime > 0.65 || simTime < 0.15;
+            ctx.fillStyle = isNight ? '#1e3a8a44' : '#fef08c22';
+            ctx.fillRect(0, 0, 300, 300);
+        }
+        
+        function updateAgentStatus() {
+            const container = document.getElementById('agent-status');
+            container.innerHTML = `
+                <div class="status-pill">
+                    <span>Hunger</span> 
+                    <strong>${(internalHunger * 100).toFixed(0)}%</strong>
+                </div>
+                <div class="status-pill">
+                    <span>Thirst</span> 
+                    <strong>${(internalThirst * 100).toFixed(0)}%</strong>
+                </div>
+                <div class="status-pill">
+                    <span>Health</span> 
+                    <strong>${(internalHealth * 100).toFixed(0)}%</strong>
+                </div>
+                <div class="status-pill">
+                    <span>Time</span> 
+                    <strong>${(simTime * 100).toFixed(0)}%</strong>
+                </div>
+            `;
+        }
+        
+        // ==================== SIMULATION LOGIC ====================
+        function updateSimulation() {
+            if (paused || mode !== 'sim') return;
+            
+            simTime = (simTime + 0.0018) % 1;
+            
+            // Compute sensor values from world state
+            const maxDist = 380;
+            const foodDist = Math.min(1, Math.hypot(agent.x - food.x, agent.y - food.y) / maxDist);
+            const foxDistRaw = Math.hypot(agent.x - fox.x, agent.y - fox.y);
+            const foxDist = Math.min(1, foxDistRaw / maxDist);
+            const smellFox = Math.max(0, 1 - (foxDistRaw / (maxDist * 0.55)));
+            const waterDist = Math.min(1, Math.hypot(agent.x - water.x, agent.y - water.y) / maxDist);
+            const buddyDist = 0.65; // placeholder (could add second agent)
+            
+            // Update current inputs from simulation
+            currentInputValues = [
+                Math.max(0, Math.min(1, internalHunger)),
+                foodDist,
+                smellFox,
+                foxDist,
+                Math.max(0, Math.min(1, internalThirst)),
+                buddyDist,
+                waterDist,
+                Math.max(0.1, Math.min(1, internalHealth)),
+                simTime
+            ];
+            
+            // Run neural network
+            activations = computeForward(currentInputValues);
+            const out = activations[3];
+            
+            // Find dominant action
+            let maxIdx = 0;
+            let maxVal = out[0];
+            for (let i = 1; i < out.length; i++) {
+                if (out[i] > maxVal) {
+                    maxVal = out[i];
+                    maxIdx = i;
+                }
+            }
+            
+            lastAction = outputLabels[maxIdx];
+            
+            // Execute behavior (simple steering)
+            const steerSpeed = 1.6;
+            let targetX = agent.x;
+            let targetY = agent.y;
+            let shouldSteer = false;
+            
+            if (maxIdx === 0 || maxIdx === 1) { // Go Food / Eat
+                targetX = food.x;
+                targetY = food.y;
+                shouldSteer = true;
+            } else if (maxIdx === 3) { // Flee
+                const dx = agent.x - fox.x;
+                const dy = agent.y - fox.y;
+                const d = Math.hypot(dx, dy) || 1;
+                targetX = agent.x + (dx / d) * 120;
+                targetY = agent.y + (dy / d) * 120;
+                shouldSteer = true;
+            } else if (maxIdx === 6 || maxIdx === 7) { // Go Water / Drink
+                targetX = water.x;
+                targetY = water.y;
+                shouldSteer = true;
+            } else if (maxIdx === 5) { // Roaming
+                if (Math.random() < 0.04) {
+                    targetX = 30 + Math.random() * 240;
+                    targetY = 30 + Math.random() * 240;
+                    shouldSteer = true;
+                }
+            } else if (maxIdx === 9 || maxIdx === 8) { // Die or Suicide
+                agent.vx *= 0.3;
+                agent.vy *= 0.3;
+                internalHealth = Math.max(0, internalHealth - 0.008);
+            } else if (maxIdx === 12) { // Sleep
+                agent.vx *= 0.85;
+                agent.vy *= 0.85;
+            } else if (maxIdx === 11) { // Alerted
+                // slight random jitter
+                agent.vx += (Math.random() - 0.5) * 0.8;
+                agent.vy += (Math.random() - 0.5) * 0.8;
+            }
+            
+            if (shouldSteer) {
+                const dx = targetX - agent.x;
+                const dy = targetY - agent.y;
+                const dist = Math.hypot(dx, dy) || 1;
+                const targetVx = (dx / dist) * steerSpeed;
+                const targetVy = (dy / dist) * steerSpeed;
+                
+                agent.vx = agent.vx * 0.75 + targetVx * 0.25;
+                agent.vy = agent.vy * 0.75 + targetVy * 0.25;
+            } else {
+                // natural friction + slight random movement
+                agent.vx *= 0.96;
+                agent.vy *= 0.96;
+                if (maxIdx === 4 || maxIdx === 5) { // Idle or Roaming
+                    agent.vx += (Math.random() - 0.5) * 0.3;
+                    agent.vy += (Math.random() - 0.5) * 0.3;
+                }
+            }
+            
+            // Apply movement
+            agent.x += agent.vx;
+            agent.y += agent.vy;
+            
+            // World bounds (bounce)
+            if (agent.x < 15) { agent.x = 15; agent.vx *= -0.6; }
+            if (agent.x > 285) { agent.x = 285; agent.vx *= -0.6; }
+            if (agent.y < 15) { agent.y = 15; agent.vy *= -0.6; }
+            if (agent.y > 285) { agent.y = 285; agent.vy *= -0.6; }
+            
+            // Internal state updates
+            internalHunger = Math.min(1, internalHunger + 0.00055);
+            internalThirst = Math.min(1, internalThirst + 0.00065);
+            
+            // Eating / Drinking effects
+            const distToFood = Math.hypot(agent.x - food.x, agent.y - food.y);
+            if ((maxIdx === 0 || maxIdx === 1) && distToFood < 18) {
+                internalHunger = Math.max(0, internalHunger - 0.035);
+                // visual feedback: move food slightly
+                if (Math.random() < 0.3) {
+                    food.x = 40 + Math.random() * 220;
+                    food.y = 40 + Math.random() * 220;
+                }
+            }
+            
+            const distToWater = Math.hypot(agent.x - water.x, agent.y - water.y);
+            if ((maxIdx === 6 || maxIdx === 7) && distToWater < 16) {
+                internalThirst = Math.max(0, internalThirst - 0.04);
+            }
+            
+            // Fox interaction
+            const distToFox = Math.hypot(agent.x - fox.x, agent.y - fox.y);
+            if (distToFox < 22) {
+                internalHealth = Math.max(0.05, internalHealth - 0.012);
+                // strong flee impulse
+                const dx = agent.x - fox.x;
+                const dy = agent.y - fox.y;
+                const d = Math.hypot(dx, dy) || 1;
+                agent.vx += (dx / d) * 2.2;
+                agent.vy += (dy / d) * 2.2;
+            }
+            
+            // Fox movement (simple wander + occasional chase)
+            fox.x += fox.vx;
+            fox.y += fox.vy;
+            if (fox.x < 20 || fox.x > 280) fox.vx *= -1;
+            if (fox.y < 20 || fox.y > 280) fox.vy *= -1;
+            
+            // Occasionally chase the agent
+            if (Math.random() < 0.035 && internalHealth > 0.4) {
+                const dx = agent.x - fox.x;
+                const dy = agent.y - fox.y;
+                const d = Math.hypot(dx, dy) || 1;
+                fox.vx = (dx / d) * 1.1;
+                fox.vy = (dy / d) * 1.1;
+            }
+            
+            // Update visualizations
+            updateAllVisualizations();
+            drawSimulation();
+            updateAgentStatus();
+            
+            // Schedule next frame
+            if (mode === 'sim' && !paused) {
+                setTimeout(() => {
+                    if (mode === 'sim' && !paused) requestAnimationFrame(updateSimulation);
+                }, 55); // ~18 fps for smooth but not too CPU heavy
+            }
+        }
+        
+        function resetSimulation() {
+            agent = { x: 150, y: 150, vx: 0.4, vy: -0.3 };
+            food = { x: 70, y: 70 };
+            water = { x: 230, y: 230 };
+            fox = { x: 200, y: 90, vx: 0.8, vy: -0.6 };
+            internalHunger = 0.42;
+            internalThirst = 0.38;
+            internalHealth = 0.88;
+            simTime = 0.42;
+            lastAction = "";
+            
+            if (mode === 'sim') {
+                drawSimulation();
+                updateAgentStatus();
+            }
+        }
+        
+        function togglePause() {
+            paused = !paused;
+            const btn = document.getElementById('pause-btn');
+            btn.textContent = paused ? '▶ Resume Sim' : '⏸ Pause Sim';
+            
+            if (!paused && mode === 'sim') {
+                updateSimulation();
+            }
+        }
+        
+        // ==================== INPUT SLIDERS ====================
+        function createInputSliders() {
+            const container = document.getElementById('input-sliders');
+            container.innerHTML = '';
+            
+            inputLabels.forEach((label, idx) => {
+                const div = document.createElement('div');
+                div.className = 'input-group';
+                
+                const initialVal = currentInputValues[idx];
+                
+                div.innerHTML = `
+                    <label>
+                        <span>${label}</span>
+                        <span class="value" id="val-${idx}">${initialVal.toFixed(3)}</span>
+                    </label>
+                    <div class="slider-container">
+                        <input type="range" id="slider-${idx}" 
+                               min="0" max="1" step="0.001" value="${initialVal}">
+                    </div>
+                `;
+                
+                container.appendChild(div);
+                
+                const slider = div.querySelector(`#slider-${idx}`);
+                const valDisplay = div.querySelector(`#val-${idx}`);
+                
+                slider.oninput = () => {
+                    if (mode === 'manual') {
+                        currentInputValues[idx] = parseFloat(slider.value);
+                        valDisplay.textContent = currentInputValues[idx].toFixed(3);
+                        updateAllVisualizations();
+                    } else {
+                        // In sim mode, show but don't change sim state
+                        valDisplay.textContent = parseFloat(slider.value).toFixed(3) + ' (locked)';
+                    }
+                };
+                
+                // Also allow direct edit of value display (advanced)
+                valDisplay.onclick = () => {
+                    if (mode !== 'manual') return;
+                    const newVal = prompt(`Set ${label} (0-1):`, currentInputValues[idx]);
+                    if (newVal !== null) {
+                        const v = Math.max(0, Math.min(1, parseFloat(newVal)));
+                        currentInputValues[idx] = v;
+                        slider.value = v;
+                        valDisplay.textContent = v.toFixed(3);
+                        updateAllVisualizations();
+                    }
+                };
+            });
+        }
+        
+        function updateInputDisplays() {
+            inputLabels.forEach((label, idx) => {
+                const slider = document.getElementById(`slider-${idx}`);
+                const valDisplay = document.getElementById(`val-${idx}`);
+                if (!slider || !valDisplay) return;
+                
+                slider.value = currentInputValues[idx];
+                if (mode === 'manual') {
+                    valDisplay.textContent = currentInputValues[idx].toFixed(3);
+                } else {
+                    valDisplay.textContent = currentInputValues[idx].toFixed(3);
+                }
+            });
+        }
+        
+        function resetInputs() {
+            currentInputValues = [0.45, 0.62, 0.18, 0.75, 0.33, 0.55, 0.48, 0.82, 0.41];
+            updateInputDisplays();
+            updateAllVisualizations();
+        }
+        
+        function applyPreset(preset) {
+            if (mode !== 'manual') {
+                switchMode('manual');
+            }
+            
+            if (preset === 'starving') {
+                currentInputValues = [0.92, 0.25, 0.12, 0.88, 0.28, 0.6, 0.55, 0.7, 0.5];
+            } else if (preset === 'thirsty-night') {
+                currentInputValues = [0.35, 0.7, 0.25, 0.65, 0.91, 0.4, 0.22, 0.85, 0.82];
+            } else if (preset === 'fox-danger') {
+                currentInputValues = [0.55, 0.48, 0.85, 0.18, 0.4, 0.5, 0.6, 0.65, 0.35];
+            }
+            
+            updateInputDisplays();
+            updateAllVisualizations();
+        }
+        
+        // ==================== MODE SWITCHING ====================
+        function switchMode(newMode) {
+            mode = newMode;
+            
+            document.getElementById('btn-manual').classList.toggle('active', newMode === 'manual');
+            document.getElementById('btn-sim').classList.toggle('active', newMode === 'sim');
+            
+            const slidersContainer = document.getElementById('input-sliders');
+            
+            if (newMode === 'manual') {
+                paused = true;
+                document.getElementById('pause-btn').textContent = '⏸ Pause Sim';
+                
+                // Re-enable sliders
+                slidersContainer.style.opacity = '1';
+                slidersContainer.style.pointerEvents = 'auto';
+                
+                updateInputDisplays();
+            } else {
+                // Enter sim mode
+                paused = false;
+                slidersContainer.style.opacity = '0.6';
+                slidersContainer.style.pointerEvents = 'none';
+                
+                // Seed initial sim state from current inputs if possible
+                internalHunger = currentInputValues[0];
+                internalThirst = currentInputValues[4];
+                internalHealth = currentInputValues[7];
+                simTime = currentInputValues[8];
+                
+                drawSimulation();
+                updateAgentStatus();
+                updateSimulation(); // start the loop
+            }
+            
+            updateAllVisualizations();
+        }
+        
+        // ==================== MASTER UPDATE ====================
+        function updateAllVisualizations() {
+            activations = computeForward(currentInputValues);
+            
+            // Spawn fresh live signals based on current real activations × weights
+            spawnSignals(activations);
+            
+            drawNeuralNetwork(activations, animationTime);
+            updateOutputPanel(activations[3]);
+            updateInputDisplays();
+            
+            // If in sim mode also update sim (but don't recurse)
+            if (mode === 'sim' && !paused) {
+                drawSimulation();
+                updateAgentStatus();
+            }
+        }
+        
+        function animateSignalFlow() {
+            // Impressive burst animation using the new live signal system
+            if (!activations || activations.length < 4) return;
+            
+            // Force spawn a big wave of signals across all strong paths
+            const oldLive = liveSignalsEnabled;
+            liveSignalsEnabled = true;
+            
+            // Temporarily boost by re-spawning with higher activity bias
+            spawnSignals(activations);
+            
+            // Add extra "decision" signals to output layer for drama
+            const outActs = activations[3];
+            for (let j = 0; j < layerSizes[3]; j++) {
+                if (outActs[j] > 0.45) {
+                    // find a strong incoming connection
+                    for (let i = 0; i < Math.min(4, layerSizes[2]); i++) {
+                        if (activeSignals.length < 55) {
+                            activeSignals.push({
+                                layer: 2,
+                                src: i,
+                                dst: j,
+                                progress: -0.15 + Math.random() * 0.3,
+                                speed: 1.1 + Math.random() * 0.4,
+                                strength: outActs[j] * 0.9,
+                                hue: 55   // golden for decisions
+                            });
+                        }
+                    }
+                }
+            }
+            
+            // Run for ~1.8 seconds with continuous redraw
+            const start = Date.now();
+            const duration = 1800;
+            
+            function burstLoop() {
+                const elapsed = Date.now() - start;
+                const t = Math.min(1, elapsed / duration);
+                
+                animationTime += 0.028;
+                
+                // Update signal progress manually for the burst
+                for (let s = activeSignals.length - 1; s >= 0; s--) {
+                    activeSignals[s].progress += 0.022 * (activeSignals[s].speed || 1);
+                    if (activeSignals[s].progress > 1.15) activeSignals.splice(s, 1);
+                }
+                
+                drawNeuralNetwork(activations, animationTime);
+                
+                if (elapsed < duration) {
+                    requestAnimationFrame(burstLoop);
+                } else {
+                    liveSignalsEnabled = oldLive;
+                    // Final state
+                    updateAllVisualizations();
+                }
+            }
+            
+            burstLoop();
+        }
+        
+        // ==================== INITIALIZATION ====================
+        function initialize() {
+            // Create sliders
+            createInputSliders();
+            
+            // Initialize weights
+            initWeights();
+            
+            // Initial forward pass
+            activations = computeForward(currentInputValues);
+            
+            // Initial draw
+            drawNeuralNetwork(activations, animationTime);
+            updateOutputPanel(activations[3]);
+            updateInputDisplays();
+            
+            // Initial sim draw (even if not started)
+            drawSimulation();
+            updateAgentStatus();
+            
+            // Set initial architecture sliders
+            document.getElementById('h1-slider').value = layerSizes[1];
+            document.getElementById('h2-slider').value = layerSizes[2];
+            document.getElementById('h1-val').textContent = layerSizes[1];
+            document.getElementById('h2-val').textContent = layerSizes[2];
+            document.getElementById('act-name').textContent = currentActivation.charAt(0).toUpperCase() + currentActivation.slice(1);
+            
+            // Start in manual mode
+            mode = 'manual';
+            
+            // Easter egg: click header to randomize
+            document.querySelector('.header').addEventListener('click', (e) => {
+                if (e.target.tagName === 'H1' || e.target.closest('h1')) {
+                    randomizeWeights();
+                }
+            });
+            
+            // Keyboard shortcuts
+            document.addEventListener('keydown', (e) => {
+                if (e.key === '?') {
+                    e.preventDefault();
+                    const help = "Shortcuts:\nR = Randomize weights\nA = Animate signal\nS = Switch mode\nP = Pause sim";
+                    alert(help);
+                }
+                if (e.key.toLowerCase() === 'r') randomizeWeights();
+                if (e.key.toLowerCase() === 'a') animateSignalFlow();
+                if (e.key.toLowerCase() === 's') switchMode(mode === 'manual' ? 'sim' : 'manual');
+                if (e.key.toLowerCase() === 'p' && mode === 'sim') togglePause();
+            });
+            
+            // Boot message
+            console.log('%c[NeuroAgent] Interactive neural network visualizer ready. Educational demo for understanding ML agents.', 'color:#00ff9d88');
+            
+            // Optional: start with a nice preset after 1.2s
+            setTimeout(() => {
+                if (mode === 'manual' && document.getElementById('slider-0')) {
+                    // subtle hint animation on first slider
+                    const firstSlider = document.getElementById('slider-0');
+                    firstSlider.style.transition = 'box-shadow 0.6s';
+                    firstSlider.style.boxShadow = '0 0 0 3px rgba(0,255,157,0.3)';
+                    setTimeout(() => {
+                        if (firstSlider) firstSlider.style.boxShadow = 'none';
+                    }, 1200);
+                }
+            }, 1400);
+            
+            // ==================== START CONTINUOUS LIVE SIGNAL ANIMATION LOOP ====================
+            // This makes the demo feel alive and truly reactive like professional NN visualizations
+            function startLiveAnimationLoop() {
+                function liveLoop() {
+                    animationTime += 0.0165; // smooth time
+                    
+                    // In sim mode or when live signals are on, keep particles moving and redraw
+                    if (liveSignalsEnabled && activations && activations.length === 4) {
+                        // Update particle progress
+                        let needsRedraw = false;
+                        for (let s = activeSignals.length - 1; s >= 0; s--) {
+                            const sig = activeSignals[s];
+                            sig.progress += 0.019 * (sig.speed || 1.0);
+                            if (sig.progress > 1.12) {
+                                activeSignals.splice(s, 1);
+                                needsRedraw = true;
+                            }
+                        }
+                        
+                        // Auto-respawn in autonomous sim for continuous impressive display
+                        if (mode === 'sim' && !paused && activeSignals.length < 12 && Math.random() < 0.35) {
+                            spawnSignals(activations);
+                            needsRedraw = true;
+                        }
+                        
+                        if (needsRedraw || mode === 'sim') {
+                            drawNeuralNetwork(activations, animationTime);
+                        }
+                    }
+                    
+                    requestAnimationFrame(liveLoop);
+                }
+                requestAnimationFrame(liveLoop);
+            }
+            
+            startLiveAnimationLoop();
+            
+            // Initial signal spawn so the network looks alive from the first frame
+            setTimeout(() => {
+                if (activations && activations.length === 4) {
+                    spawnSignals(activations);
+                    drawNeuralNetwork(activations, animationTime);
+                }
+            }, 280);
+        }
+        
+        function randomizeWeights() {
+            initWeights();
+            updateAllVisualizations();
+            
+            // brief flash on canvas
+            const canvas = document.getElementById('nn-canvas');
+            canvas.style.transition = 'box-shadow 0.1s';
+            canvas.style.boxShadow = '0 0 0 4px rgba(0,255,157,0.3)';
+            setTimeout(() => {
+                canvas.style.boxShadow = 'inset 0 0 40px rgba(0, 255, 157, 0.03)';
+            }, 180);
+        }
+        
+        function toggleLiveSignals() {
+            liveSignalsEnabled = !liveSignalsEnabled;
+            const btn = document.getElementById('live-btn');
+            if (btn) {
+                btn.innerHTML = liveSignalsEnabled 
+                    ? '⚡ Live Signals: ON' 
+                    : '⚡ Live Signals: OFF';
+                btn.style.border = liveSignalsEnabled 
+                    ? '1px solid #00ff9d55' 
+                    : '1px solid #ff475755';
+                btn.style.color = liveSignalsEnabled ? '#00ff9d' : '#ff4757';
+            }
+            
+            if (liveSignalsEnabled && activations && activations.length === 4) {
+                spawnSignals(activations);
+                drawNeuralNetwork(activations, animationTime);
+            } else {
+                activeSignals = [];
+                drawNeuralNetwork(activations, animationTime);
+            }
+        }
+        
+        // Boot everything
+        window.onload = initialize;
+    </script>
+</body>
+</html>
