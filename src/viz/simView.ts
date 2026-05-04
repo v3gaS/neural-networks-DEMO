@@ -16,7 +16,7 @@ export class SimCanvasView {
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'sim-canvas';
     this.canvas.setAttribute('role', 'img');
-    this.canvas.setAttribute('aria-label', 'Top-down simulation of agent, food, water, and fox');
+    this.canvas.setAttribute('aria-label', 'Top-down simulation of agent, food, water, buddy, and fox');
     wrap.appendChild(this.canvas);
     const ctx = this.canvas.getContext('2d');
     if (!ctx) throw new Error('2D context not available');
@@ -81,7 +81,7 @@ export class SimCanvasView {
       ctx.fillRect(0, 0, W, W);
     }
 
-    const { food, water, fox, agent } = s;
+    const { food, water, fox, buddy, agent } = s;
 
     const fg = ctx.createRadialGradient(food.x, food.y, 2, food.x, food.y, 28);
     fg.addColorStop(0, '#00ff9d44');
@@ -121,6 +121,18 @@ export class SimCanvasView {
     ctx.fill();
     ctx.strokeStyle = '#6ee7b7';
     ctx.lineWidth = 2;
+    ctx.stroke();
+
+    const buddyGrad = ctx.createRadialGradient(buddy.x, buddy.y, 2, buddy.x, buddy.y, 14);
+    buddyGrad.addColorStop(0, '#c084fc');
+    buddyGrad.addColorStop(0.55, '#9333ea');
+    buddyGrad.addColorStop(1, '#6b21a8');
+    ctx.fillStyle = buddyGrad;
+    ctx.beginPath();
+    ctx.arc(buddy.x, buddy.y, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#e9d5ff';
+    ctx.lineWidth = 1.6;
     ctx.stroke();
 
     ctx.fillStyle = '#00000033';

@@ -1,72 +1,117 @@
-# NeuroAgent — Interactive Neural Network Visualizer
+# Neural Network Visual Simulator (NNVS)
 
-**An educational tool to understand how machine learning and neural networks power autonomous AI agents.**
+**An educational project to see how a multi-layer perceptron can turn sensory inputs into actions for an autonomous agent — with full in-browser visualization.**
 
-This project recreates the spirit of the provided video demonstration (neural network visualization with live inputs/outputs for a creature/agent simulation) as a fully interactive, browser-based learning experience.
+This document complements the main **[README](./README.md)** with teaching context. The **current application** is the Vite + TypeScript app (`npm run dev`); a **legacy single-file** version still exists as [`agent.html`](./agent.html) for static hosting without a build step.
 
-## What This Demo Shows
+---
 
-- **Inputs / Sensors**: 9 real-time adjustable values (Hunger Level, Food Distance, Smell Fox, Fox Distance, Thirst Level, Buddy Distance, Water Distance, Health Level, Day Time). These represent what an agent "perceives" about its body and environment.
-- **Neural Network "Brain"**: A configurable Multi-Layer Perceptron (MLP) with:
-  - Input layer (9 neurons)
-  - 1–2 Hidden layers (adjustable 3–12 neurons each)
-  - Output layer (13 possible actions/behaviors)
-  - Visualized live with weighted connections (green = excite, red = inhibit), neuron activations (brightness + numeric value), and multiple activation functions (Sigmoid / ReLU / Tanh).
-- **Outputs / Decisions**: 13 possible behaviors with live activation percentages. The strongest output drives the agent's action.
-- **Live Simulation**: In Autonomous mode, watch a creature survive in a small world. Internal drives (hunger/thirst/health) change over time. The neural network continuously reads sensors and chooses actions (seek food, flee predator, drink, sleep, roam...). The visualization updates in real time so you can literally *see the brain thinking*.
+## What this demo shows
 
-## How to Use (Open `agent.html` in any modern browser)
+### Inputs / sensors (9)
 
-1. **Manual Mode** (default)
-   - Move the sliders to simulate different world states.
-   - Instantly observe how input changes propagate through the network and change output activations.
-   - Try the presets: "Starving", "Thirsty Night", "Fox Nearby".
-   - Change hidden layer sizes and click **Randomize Weights** to explore different network architectures and "personalities".
+Real-time values (sliders in manual mode, or computed in autonomous mode):
 
-2. **Autonomous Simulation Mode**
-   - Click the **Autonomous Sim** button.
-   - The agent now lives autonomously. Watch its internal state evolve and see the neural network react.
-   - The simulation includes:
-     - Dynamic sensor values computed from positions/distances
-     - Internal drive decay (hunger & thirst increase)
-     - Realistic behaviors (eat when near food + "Go Towards Food" or "Eat" is active, flee from fox, drink, sleep at night-ish, etc.)
-     - A wandering predator (fox)
+| Index | Label | Meaning |
+|------|--------|---------|
+| 0 | Hunger Level | Internal drive |
+| 1 | Food Distance | Geometry to food |
+| 2 | Smell Fox | Proximity / threat cue |
+| 3 | Fox Distance | Geometry to predator |
+| 4 | Thirst Level | Internal drive |
+| 5 | Buddy Distance | Distance to a **moving buddy** entity |
+| 6 | Water Distance | Geometry to water |
+| 7 | Health Level | Vitals |
+| 8 | Day Time | Circadian-style phase |
 
-3. **Interactive Visual Features**
-   - **Live Signal Animation (NEW)**: Connections now legitimately light up in real-time based on actual signal strength (neuron activation × weight). Glowing particles flow along active pathways continuously — matching the dynamic feel of the original video demo.
-   - **Cycle Activation Function** button — switch between Sigmoid, ReLU, and Tanh and watch how it changes neuron behavior.
-   - **Animate Signal Flow** button — triggers an impressive multi-wave burst following real high-activation paths.
-   - Hover/click values for quick editing in manual mode.
-   - Keyboard shortcuts: `R` = randomize weights, `A` = animate flow, `S` = switch mode, `P` = pause sim, `?` = help.
-   - Toggle "Live Signals" button in the header to turn the flowing particles on/off.
+### Neural “brain” (MLP)
 
-## Educational Takeaways
+- **Input layer:** 9 neurons (sensor vector).
+- **Hidden layers:** Two layers, each **3–12** neurons (adjustable).
+- **Output layer:** **13** behaviors (see README / `constants.ts` for labels).
+- **Activations:** Cycle among **Sigmoid**, **ReLU**, **Tanh**.
+- **Visualization (Three.js):** Neurons, weighted edges (positive vs negative), activations, bloom, **live signal particles** along strong pathways.
 
-- **Forward Propagation**: Raw numbers (sensors) → weighted sums in hidden layers → non-linear activations → meaningful output decisions.
-- **Why Hidden Layers Matter**: A single layer can only do linear separation. Multiple layers + non-linear activations allow complex concepts like "I'm hungry *and* food is close *but* a fox is nearby → better to hide or flee".
-- **Weights = Knowledge**: The connections (randomly initialized here) are what the network "learned". In real systems these are trained with backpropagation, reinforcement learning, or evolutionary algorithms.
-- **Real-time Inference**: Changing inputs or architecture instantly shows how neural networks are fast function approximators — perfect for agents that must react continuously to a changing world.
+### Outputs / decisions
 
-## Technical Notes
+Each output is a scalar activation; the simulation uses either:
 
-- 100% client-side (vanilla HTML + CSS + JavaScript). No external dependencies.
-- The network uses a simple but complete forward-pass implementation with biases.
-- Simulation runs at ~18 fps to keep the visualization smooth while showing the full data flow.
-- Weights are randomly initialized on load / architecture change. This means behavior is exploratory/chaotic at first — exactly what you would see with an *untrained* brain. The point is to understand *structure and flow*, not to show a perfectly trained policy.
+- **Argmax** — highest activation wins, or  
+- **Softmax sampling** — stochastic choice with **temperature** (more exploration when temperature is higher).
 
-## Files
+### Live world (Canvas2D)
 
-- `agent.html` — The complete interactive experience (open this file)
-- `agent.md` — This documentation
+- **Agent** seeks food/water, reacts to a **fox**, wanders near a **buddy** sensor target.
+- **Scenarios** (dropdown): Default, Forest, Open plain, Night raid — different placements and tuning.
+- **World seed** makes scenario layout **reproducible** for demos and comparisons.
 
-## Future Ideas / Extensions (for learners)
+---
 
-- Add a simple training loop (e.g., evolve weights over many simulated lifetimes using a genetic algorithm).
-- Allow clicking individual neurons to inspect incoming/outgoing weights.
-- Add more entities (buddy agent, multiple food patches).
-- Export/import weight matrices.
-- Connect to a real backend (PyTorch / JAX) for actual trained models.
+## How to run
 
-This tool was created to make the abstract concepts from the video tangible and explorable. Experiment freely — every slider change, every architecture tweak, and every simulation run teaches you something new about how neural networks turn perception into intelligent action.
+### Recommended (full feature set)
 
-**Open `agent.html` now and start playing with the brain of an AI agent.**
+```bash
+npm install
+npm run dev
+```
+
+Then open the printed URL (e.g. `http://localhost:5173`).
+
+### Legacy single-file
+
+Open [`agent.html`](./agent.html) in a browser — no install. This build may lag behind the Vite app in features; use the npm workflow for evolution, sharing, and latest UX.
+
+---
+
+## Feature highlights (current stack)
+
+| Feature | What it does |
+|---------|----------------|
+| **Manual / Autonomous** | You control sensors *or* the sim drives them from the world. |
+| **Presets** | One-click sensor setups (starving, thirsty night, fox danger). |
+| **Evolution** | Genetic algorithm improves weights against a **fitness** function (steps, food/water events, fox damage). Best brain loads when done. |
+| **Imitation** | Trains on small preset **(input → target action)** pairs using gradient steps on the MLP. |
+| **Share brain** | URL hash + local storage store **weights, architecture, activation, scenario**. |
+| **Attribution panel** | Short explanation of which hidden units contribute most to the **winning** output (heuristic). |
+| **Policy** | Argmax vs softmax + temperature. |
+| **Tests** | `npm test` — shape checks, serialization, sensors, policy. |
+
+---
+
+## Educational takeaways
+
+- **Forward pass:** Sensors → affine layers → nonlinear activations → output vector.
+- **Hidden layers:** Stacked nonlinear layers can represent richer policies than a single linear layer.
+- **Weights:** Here they start random; **evolution** and **imitation** show how weights can move toward useful behavior without a large ML framework.
+- **Embodied AI:** The same vector that looks abstract on a chart **steers** a creature in a simple ecology (food, water, predator, buddy).
+
+---
+
+## Technical notes
+
+- **Stack:** Vite, TypeScript, Three.js; simulation and network run **client-side only**.
+- **Tick rate:** Simulation step interval is defined by `SIM_TICK_MS` in `constants.ts` (not identical to display FPS).
+- **Accessibility:** `prefers-reduced-motion` reduces visual motion in the 3D view.
+
+---
+
+## Files (quick reference)
+
+| File | Role |
+|------|------|
+| [`README.md`](./README.md) | Install, full feature list, GitHub orientation, **attribution** |
+| [`LICENSE`](./LICENSE) | MIT |
+| [`index.html`](./index.html) | Shell for the Vite app |
+| [`src/main.ts`](./src/main.ts) | Application entry |
+| [`agent.html`](./agent.html) | Legacy all-in-one page |
+
+---
+
+## Attribution
+
+If you use this project in teaching, a fork, a video, or a derivative tool, **please credit the source repository** and the name **Neural Network Visual Simulator (NNVS)**. Details are in the [README](./README.md#attribution).
+
+---
+
+*Experiment freely — each slider move, architecture change, evolved generation, and simulation tick makes the pipeline from perception to action concrete.*

@@ -2,7 +2,12 @@ import './styles/tokens.css';
 import './styles/layout.css';
 import './styles/components.css';
 
-import { DEFAULT_INPUTS, INPUT_LABELS, OUTPUT_LABELS, SIM_TICK_MS } from './constants.js';
+import {
+  DEFAULT_INPUTS,
+  INPUT_LABELS,
+  OUTPUT_LABELS,
+  SIM_TICK_MS,
+} from './constants.js';
 import { MLP } from './mlp.js';
 import {
   addBurstDecisionSignals,
@@ -10,15 +15,27 @@ import {
   type ActiveSignal,
 } from './signals.js';
 import {
+  applyScenario,
   computeSensors,
   createSimState,
-  resetSimState,
   stepSimulation,
+  type ScenarioId,
+  type StepPolicyOptions,
 } from './simulation.js';
 import { NeuroNetworkViz } from './viz/nnWebGL.js';
 import { SimCanvasView } from './viz/simView.js';
+import { runEvolutionAsync } from './evolve.js';
+import {
+  decodeBrainFromHash,
+  encodeBrainToHash,
+  loadFromLocalStorage,
+  saveToLocalStorage,
+  type AppPersisted,
+} from './brainShare.js';
+import { explainWinner } from './explain.js';
+import { runImitationEpoch } from './imitation.js';
 
-const mlp = new MLP();
+let mlp = new MLP();
 let inputs = [...DEFAULT_INPUTS];
 let activations = mlp.forward(inputs);
 let activeSignals: ActiveSignal[] = [];
@@ -27,6 +44,7 @@ let animationTime = 0;
 let mode: 'manual' | 'sim' = 'manual';
 let paused = false;
 const simState = createSimState();
+let evolveCancelled = false;
 
 function el<T extends HTMLElement>(id: string): T {
   const n = document.getElementById(id);
@@ -61,6 +79,57 @@ function recomputeActivations(): void {
   refreshSignals();
 }
 
+function getScenario(): ScenarioId {
+  const v = el<HTMLSelectElement>('scenario-select').value;
+  if (
+    v === 'default' ||
+    v === 'forest' ||
+    v === 'open-plain' ||
+    v === 'night-raid'
+  ) {
+    return v;
+  }
+  return 'default';
+}
+
+function getWorldSeed(): number {
+  const n = parseInt(el<HTMLInputElement>('world-seed').value, 10);
+  return Number.isFinite(n) ? (n >>> 0) : 424242;
+}
+
+function getStepPolicy(): StepPolicyOptions {
+  const pol = el<HTMLSelectElement>('policy-select').value;
+  const temperature = parseFloat(el<HTMLInputElement>('temp-slider').value);
+  return {
+    policy: pol === 'softmax' ? 'softmax' : 'argmax',
+    temperature: Number.isFinite(temperature) ? temperature : 0.42,
+    rng: Math.random,
+  };
+}
+
+function applyWorldFromUi(): void {
+  applyScenario(simState, getScenario(), getWorldSeed());
+  simView.draw(simState);
+}
+
+function syncSlidersFromMlp(): void {
+  el<HTMLInputElement>('h1-slider').value = String(mlp.layerSizes[1]);
+  el<HTMLInputElement>('h2-slider').value = String(mlp.layerSizes[2]);
+  el('h1-val').textContent = String(mlp.layerSizes[1]);
+  el('h2-val').textContent = String(mlp.layerSizes[2]);
+  el('act-name').textContent = mlp.activationDisplayName();
+}
+
+function replaceBrain(data: AppPersisted): void {
+  mlp = MLP.deserialize(data.brain);
+  el<HTMLSelectElement>('scenario-select').value = data.scenario;
+  syncSlidersFromMlp();
+  applyWorldFromUi();
+  inputs = computeSensors(simState);
+  recomputeActivations();
+  tickAllDom();
+}
+
 function updateNetworkStats(): void {
   el('network-stats').textContent = NeuroNetworkViz.formatStats(mlp);
 }
@@ -72,6 +141,20 @@ function behaviorCategory(idx: number): string {
   if ([8, 9].includes(idx)) return 'Terminal';
   if (idx === 10) return 'Social';
   return 'Other';
+}
+
+function updateExplainPanel(winnerIdx: number): void {
+  const panel = el<HTMLDivElement>('explain-panel');
+  const paths = explainWinner(mlp, activations, winnerIdx);
+  const lines = paths
+    .map(
+      (p) =>
+        `<span class="explain-path">${p.layer}[${p.index}] score ${p.score.toFixed(3)}</span>`,
+    )
+    .join(' · ');
+  panel.innerHTML = `
+    <strong>Winner attribution</strong> (approx. path strength toward “${OUTPUT_LABELS[winnerIdx]}”): ${lines}
+  `;
 }
 
 function updateOutputList(): void {
@@ -112,6 +195,8 @@ function updateOutputList(): void {
     `;
     container.appendChild(row);
   });
+
+  updateExplainPanel(maxIdx);
 }
 
 function updateInputDisplays(): void {
@@ -184,7 +269,7 @@ function scheduleSimStep(): void {
     simState.simTime = (simState.simTime + 0.0018) % 1;
     inputs = computeSensors(simState);
     activations = mlp.forward(inputs);
-    stepSimulation(simState, activations[3]);
+    stepSimulation(simState, activations[3], getStepPolicy());
     activeSignals = spawnSignals(mlp, activations, liveSignalsEnabled);
     tickAllDom();
     simView.draw(simState);
@@ -208,10 +293,13 @@ function switchMode(newMode: 'manual' | 'sim'): void {
     updateInputDisplays();
   } else {
     paused = false;
+    applyWorldFromUi();
     simState.internalHunger = inputs[0];
     simState.internalThirst = inputs[4];
     simState.internalHealth = inputs[7];
     simState.simTime = inputs[8];
+    inputs = computeSensors(simState);
+    activations = mlp.forward(inputs);
     simView.draw(simState);
     updateStatusPills();
     scheduleSimStep();
@@ -352,18 +440,104 @@ function onResize(): void {
   simView.resize();
 }
 
-function init(): void {
-  createInputSliders();
+function persistAndNotify(): void {
+  const payload: AppPersisted = {
+    v: 1,
+    brain: mlp.serialize(),
+    scenario: getScenario(),
+  };
+  saveToLocalStorage(payload);
+}
+
+function copyBrainLink(): void {
+  const payload: AppPersisted = {
+    v: 1,
+    brain: mlp.serialize(),
+    scenario: getScenario(),
+  };
+  const base = `${location.origin}${location.pathname}${location.search}`;
+  const link = `${base}${encodeBrainToHash(payload.brain, payload.scenario)}`;
+  navigator.clipboard.writeText(link).then(
+    () => {
+      el('share-status').textContent = 'Link copied to clipboard.';
+    },
+    () => {
+      el('share-status').textContent = 'Could not copy — copy from address bar after reload.';
+    },
+  );
+}
+
+async function runEvolveUi(): Promise<void> {
+  const btn = el<HTMLButtonElement>('btn-evolve');
+  const cancelBtn = el<HTMLButtonElement>('btn-evolve-cancel');
+  const prog = el<HTMLProgressElement>('evo-progress');
+  const status = el('evo-status');
+  if (btn.disabled) return;
+  evolveCancelled = false;
+  btn.disabled = true;
+  cancelBtn.hidden = false;
+  const generations = parseInt(el<HTMLInputElement>('evo-generations').value, 10);
+  const populationSize = parseInt(el<HTMLInputElement>('evo-pop').value, 10);
+
+  const { best } = await runEvolutionAsync(
+    mlp,
+    {
+      generations: Number.isFinite(generations) ? generations : 40,
+      populationSize: Number.isFinite(populationSize) ? populationSize : 24,
+      scenario: getScenario(),
+    },
+    (p) => {
+      prog.value = Math.round((p.generation / p.generations) * 100);
+      status.textContent = `Gen ${p.generation}/${p.generations} · best ${p.bestFitness.toFixed(1)} · mean ${p.meanFitness.toFixed(1)}`;
+    },
+    () => evolveCancelled,
+  );
+
+  mlp = best;
+  syncSlidersFromMlp();
+  inputs = mode === 'sim' ? computeSensors(simState) : inputs;
   recomputeActivations();
   tickAllDom();
-  simView.draw(simState);
+  persistAndNotify();
+  status.textContent = evolveCancelled ? 'Evolution cancelled.' : 'Done — best brain loaded.';
+  btn.disabled = false;
+  cancelBtn.hidden = true;
+  prog.value = evolveCancelled ? prog.value : 100;
+}
+
+function trainImitationUi(): void {
+  const st = el('imitation-status');
+  let total = 0;
+  const epochs = 36;
+  const lr = 0.085;
+  for (let e = 0; e < epochs; e++) {
+    total += runImitationEpoch(mlp, lr);
+  }
+  st.textContent = `Imitation avg loss ≈ ${(total / epochs).toFixed(4)} (${epochs} epochs)`;
+  recomputeActivations();
+  tickAllDom();
+  persistAndNotify();
+}
+
+function init(): void {
+  createInputSliders();
+
+  const hashPayload = decodeBrainFromHash(window.location.hash);
+  const stored = loadFromLocalStorage();
+  if (hashPayload) {
+    replaceBrain(hashPayload);
+  } else if (stored) {
+    replaceBrain(stored);
+  } else {
+    applyWorldFromUi();
+    inputs = computeSensors(simState);
+    recomputeActivations();
+  }
+
+  tickAllDom();
   updateStatusPills();
 
-  el<HTMLInputElement>('h1-slider').value = String(mlp.layerSizes[1]);
-  el<HTMLInputElement>('h2-slider').value = String(mlp.layerSizes[2]);
-  el('h1-val').textContent = String(mlp.layerSizes[1]);
-  el('h2-val').textContent = String(mlp.layerSizes[2]);
-  el('act-name').textContent = mlp.activationDisplayName();
+  syncSlidersFromMlp();
 
   syncVizSettings();
   window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', syncVizSettings);
@@ -384,10 +558,50 @@ function init(): void {
   el<HTMLInputElement>('h1-slider').addEventListener('input', updateArchitecture);
   el<HTMLInputElement>('h2-slider').addEventListener('input', updateArchitecture);
 
+  el<HTMLSelectElement>('scenario-select').addEventListener('change', () => {
+    applyWorldFromUi();
+    if (mode === 'sim') {
+      inputs = computeSensors(simState);
+      recomputeActivations();
+      tickAllDom();
+    }
+  });
+  el<HTMLInputElement>('world-seed').addEventListener('change', () => {
+    applyWorldFromUi();
+    if (mode === 'sim') {
+      inputs = computeSensors(simState);
+      recomputeActivations();
+      tickAllDom();
+    }
+  });
+
+  el<HTMLInputElement>('temp-slider').addEventListener('input', () => {
+    el('temp-val').textContent = parseFloat(el<HTMLInputElement>('temp-slider').value).toFixed(2);
+  });
+
+  el<HTMLButtonElement>('btn-copy-link').addEventListener('click', copyBrainLink);
+  el<HTMLButtonElement>('btn-save-local').addEventListener('click', () => {
+    persistAndNotify();
+    el('share-status').textContent = 'Saved in local storage for next visit.';
+  });
+
+  el<HTMLButtonElement>('btn-evolve').addEventListener('click', () => {
+    void runEvolveUi();
+  });
+  el<HTMLButtonElement>('btn-evolve-cancel').addEventListener('click', () => {
+    evolveCancelled = true;
+  });
+  el<HTMLButtonElement>('btn-imitation').addEventListener('click', trainImitationUi);
+
   el<HTMLButtonElement>('btn-reset-world').addEventListener('click', () => {
-    resetSimState(simState);
+    applyScenario(simState, getScenario(), getWorldSeed());
     simView.draw(simState);
     updateStatusPills();
+    if (mode === 'sim') {
+      inputs = computeSensors(simState);
+      recomputeActivations();
+      tickAllDom();
+    }
   });
   el<HTMLButtonElement>('pause-btn').addEventListener('click', togglePause);
   el<HTMLButtonElement>('btn-exit-manual').addEventListener('click', () => switchMode('manual'));

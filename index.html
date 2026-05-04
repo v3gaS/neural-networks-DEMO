@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>NeuroAgent • Interactive Neural Network Visualizer</title>
+    <title>Neural Network Visual Simulator | MLP &amp; agent demo</title>
     <meta
       name="description"
-      content="Educational real-time neural network visualization for autonomous AI agents."
+      content="Neural Network Visual Simulator (NNVS) — real-time MLP brain visualization, evolution, and autonomous agent simulation in the browser."
     />
   </head>
   <body>
@@ -14,10 +14,10 @@
       <div>
         <h1 class="header__title">
           <span class="header__icon" aria-hidden="true">🧠</span>
-          NeuroAgent
+          Neural Network Visual Simulator
         </h1>
         <p class="header__tagline">
-          Real-time neural network visualization for autonomous AI agents
+          Interactive MLP visualization &amp; autonomous agent — sensors → brain → behavior (browser, Three.js)
         </p>
       </div>
       <div class="header__badges">
@@ -101,6 +101,29 @@
             <button type="button" id="btn-activation" class="btn">Activation: <span id="act-name">Sigmoid</span></button>
             <button type="button" id="btn-animate-flow" class="btn">Animate signal flow</button>
           </div>
+          <div class="evolution-block">
+            <h3 class="panel__subtitle">Evolution &amp; imitation</h3>
+            <div class="evolution-row">
+              <label class="field field--inline">
+                <span>Generations</span>
+                <input type="number" id="evo-generations" min="5" max="80" step="1" value="40" class="field__num" />
+              </label>
+              <label class="field field--inline">
+                <span>Population</span>
+                <input type="number" id="evo-pop" min="8" max="40" step="1" value="24" class="field__num" />
+              </label>
+              <button type="button" id="btn-evolve" class="btn btn--primary">Run evolution</button>
+              <button type="button" id="btn-evolve-cancel" class="btn" hidden>Cancel</button>
+            </div>
+            <div class="evolution-progress" aria-live="polite">
+              <progress id="evo-progress" max="100" value="0"></progress>
+              <span id="evo-status" class="evolution-status"></span>
+            </div>
+            <div class="evolution-row">
+              <button type="button" id="btn-imitation" class="btn">Train imitation (presets)</button>
+              <span id="imitation-status" class="field__hint"></span>
+            </div>
+          </div>
         </div>
 
         <p class="explanation">
@@ -112,6 +135,49 @@
       <section class="panel panel--outputs" aria-labelledby="outputs-heading">
         <h2 id="outputs-heading" class="panel__title">Output decisions</h2>
         <div id="output-list" class="output-list" tabindex="0"></div>
+
+        <div id="explain-panel" class="explain-panel" aria-live="polite"></div>
+
+        <div class="controls controls--stack">
+          <label class="field">
+            <span>Scenario</span>
+            <select id="scenario-select" aria-label="Simulation scenario">
+              <option value="default" selected>Default</option>
+              <option value="forest">Forest</option>
+              <option value="open-plain">Open plain</option>
+              <option value="night-raid">Night raid</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>World seed</span>
+            <input
+              type="number"
+              id="world-seed"
+              value="424242"
+              step="1"
+              class="field__num"
+              aria-label="Deterministic seed for scenario layout"
+            />
+          </label>
+          <label class="field">
+            <span>Action policy</span>
+            <select id="policy-select" aria-label="Output selection policy">
+              <option value="argmax" selected>Argmax (deterministic)</option>
+              <option value="softmax">Softmax sample</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Softmax temperature</span>
+            <input type="range" id="temp-slider" min="0.08" max="1.2" step="0.02" value="0.42" />
+            <span id="temp-val" class="field__val">0.42</span>
+          </label>
+        </div>
+
+        <div class="share-row">
+          <button type="button" id="btn-copy-link" class="btn">Copy brain link</button>
+          <button type="button" id="btn-save-local" class="btn">Save brain locally</button>
+          <span id="share-status" class="field__hint"></span>
+        </div>
 
         <h3 id="sim-heading" class="panel__subtitle">Live simulation view</h3>
         <div id="sim-mount" class="sim-mount"></div>
@@ -134,6 +200,13 @@
         </p>
       </section>
     </main>
+
+    <footer class="site-footer">
+      <p>
+        <strong>Neural Network Visual Simulator (NNVS)</strong> — MIT License.
+        If you fork or reuse this work, please <strong>credit this repository</strong> with a link (see README).
+      </p>
+    </footer>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

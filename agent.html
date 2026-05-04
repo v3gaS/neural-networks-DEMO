@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NeuroAgent • Interactive Neural Network Visualizer</title>
+    <title>Neural Network Visual Simulator | Legacy demo</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
         
@@ -355,9 +355,9 @@
         <div>
             <h1>
                 <span>🧠</span> 
-                NeuroAgent
+                Neural Network Visual Simulator
             </h1>
-            <div style="font-size: 13px; color: var(--text-dim); margin-left: 44px;">Real-time Neural Network Visualization for Autonomous AI Agents</div>
+            <div style="font-size: 13px; color: var(--text-dim); margin-left: 44px;">Interactive MLP brain visualization &amp; autonomous agent (legacy single-file build)</div>
         </div>
         <div style="display: flex; align-items: center; gap: 12px;">
             <div class="badge">EDUCATIONAL DEMO</div>
@@ -594,7 +594,7 @@
             }
             for (let j = 0; j < layerSizes[3]; j++) b3[j] = (Math.random() - 0.5) * 0.4;
             
-            console.log('%c[NeuroAgent] Weights randomized. New brain initialized.', 'color:#00ff9d');
+            console.log('%c[NNVS] Weights randomized. New brain initialized.', 'color:#00ff9d');
         }
         
         function updateArchitecture() {
@@ -1533,7 +1533,7 @@
             });
             
             // Boot message
-            console.log('%c[NeuroAgent] Interactive neural network visualizer ready. Educational demo for understanding ML agents.', 'color:#00ff9d88');
+            console.log('%c[NNVS] Neural Network Visual Simulator ready. Educational demo — please credit the repo if you reuse this project.', 'color:#00ff9d88');
             
             // Optional: start with a nice preset after 1.2s
             setTimeout(() => {

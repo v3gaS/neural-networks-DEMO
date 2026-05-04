@@ -1,4 +1,19 @@
-.header {
+.site-footer {
+  margin-top: 28px;
+  padding: 18px 22px 28px;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  border-top: 1px solid var(--border);
+  text-align: center;
+  max-width: 52rem;
+  margin-left: auto;
+  margin-right: auto;
+  line-height: 1.5;
+}
+
+.site-footer strong {
+  color: var(--text);
+}
   position: sticky;
   top: 0;
   z-index: 50;
@@ -427,6 +442,23 @@ input[type='range']:focus-visible {
   font-family: ui-monospace, monospace;
   color: var(--accent);
   font-weight: 600;
+}
+
+.site-footer {
+  margin-top: 28px;
+  padding: 18px 22px 28px;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  border-top: 1px solid var(--border);
+  text-align: center;
+  max-width: 52rem;
+  margin-left: auto;
+  margin-right: auto;
+  line-height: 1.5;
+}
+
+.site-footer strong {
+  color: var(--text);
 }
 
 @media (prefers-reduced-motion: reduce) {

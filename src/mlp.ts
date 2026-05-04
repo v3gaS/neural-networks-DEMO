@@ -126,4 +126,185 @@ export class MLP {
     if (fromLayer === 1) return this.w2;
     return this.w3;
   }
+
+  /** Flatten weights/biases for evolution / serialization (stable order). */
+  toFlat(): number[] {
+    const [n0, n1, n2, n3] = this.layerSizes;
+    const out: number[] = [];
+    for (let i = 0; i < n0; i++) for (let j = 0; j < n1; j++) out.push(this.w1[i][j]);
+    for (let j = 0; j < n1; j++) out.push(this.b1[j]);
+    for (let i = 0; i < n1; i++) for (let j = 0; j < n2; j++) out.push(this.w2[i][j]);
+    for (let j = 0; j < n2; j++) out.push(this.b2[j]);
+    for (let i = 0; i < n2; i++) for (let j = 0; j < n3; j++) out.push(this.w3[i][j]);
+    for (let j = 0; j < n3; j++) out.push(this.b3[j]);
+    return out;
+  }
+
+  setFromFlat(flat: number[]): void {
+    const [n0, n1, n2, n3] = this.layerSizes;
+    const need =
+      n0 * n1 +
+      n1 +
+      n1 * n2 +
+      n2 +
+      n2 * n3 +
+      n3;
+    if (flat.length !== need) {
+      throw new Error(`Expected ${need} weights, got ${flat.length}`);
+    }
+    let k = 0;
+    for (let i = 0; i < n0; i++) for (let j = 0; j < n1; j++) this.w1[i][j] = flat[k++];
+    for (let j = 0; j < n1; j++) this.b1[j] = flat[k++];
+    for (let i = 0; i < n1; i++) for (let j = 0; j < n2; j++) this.w2[i][j] = flat[k++];
+    for (let j = 0; j < n2; j++) this.b2[j] = flat[k++];
+    for (let i = 0; i < n2; i++) for (let j = 0; j < n3; j++) this.w3[i][j] = flat[k++];
+    for (let j = 0; j < n3; j++) this.b3[j] = flat[k++];
+  }
+
+  clone(): MLP {
+    const c = new MLP(this.layerSizes.slice());
+    c.activation = this.activation;
+    c.setFromFlat(this.toFlat());
+    return c;
+  }
+
+  serialize(): MLPSerialized {
+    return {
+      v: 1,
+      layerSizes: this.layerSizes.slice(),
+      activation: this.activation,
+      flat: this.toFlat(),
+    };
+  }
+
+  static deserialize(data: MLPSerialized): MLP {
+    if (data.v !== 1) throw new Error(`Unsupported MLP snapshot version ${data.v}`);
+    const m = new MLP(data.layerSizes.slice());
+    m.activation = data.activation;
+    m.setFromFlat(data.flat);
+    return m;
+  }
+
+  applySerialized(data: MLPSerialized): void {
+    if (data.v !== 1) throw new Error(`Unsupported MLP snapshot version ${data.v}`);
+    const [a0, a1, a2, a3] = data.layerSizes;
+    if (
+      this.layerSizes[0] !== a0 ||
+      this.layerSizes[1] !== a1 ||
+      this.layerSizes[2] !== a2 ||
+      this.layerSizes[3] !== a3
+    ) {
+      throw new Error('Architecture mismatch when loading brain snapshot');
+    }
+    this.activation = data.activation;
+    this.setFromFlat(data.flat);
+  }
+
+  /**
+   * One SGD step for one-hot target (imitation). Uses stored pre-activation sums if provided via scratch.
+   */
+  trainImitationStep(inputs: number[], targetClass: number, lr: number): number {
+    const actFunc = getActivationFn(this.activation);
+    const actDeriv = getActivationDeriv(this.activation);
+    const [n0, n1, n2, n3] = this.layerSizes;
+
+    const z1 = new Array(n1).fill(0);
+    const h1 = new Array(n1).fill(0);
+    for (let j = 0; j < n1; j++) {
+      let sum = this.b1[j];
+      for (let i = 0; i < n0; i++) sum += inputs[i] * this.w1[i][j];
+      z1[j] = sum;
+      h1[j] = actFunc(sum);
+    }
+
+    const z2 = new Array(n2).fill(0);
+    const h2 = new Array(n2).fill(0);
+    for (let j = 0; j < n2; j++) {
+      let sum = this.b2[j];
+      for (let i = 0; i < n1; i++) sum += h1[i] * this.w2[i][j];
+      z2[j] = sum;
+      h2[j] = actFunc(sum);
+    }
+
+    const z3 = new Array(n3).fill(0);
+    const out = new Array(n3).fill(0);
+    for (let j = 0; j < n3; j++) {
+      let sum = this.b3[j];
+      for (let i = 0; i < n2; i++) sum += h2[i] * this.w3[i][j];
+      z3[j] = sum;
+      out[j] = actFunc(sum);
+    }
+
+    let loss = 0;
+    const dOut = new Array(n3).fill(0);
+    for (let j = 0; j < n3; j++) {
+      const t = j === targetClass ? 1 : 0;
+      const err = out[j] - t;
+      loss += err * err;
+      dOut[j] = 2 * err * actDeriv(z3[j]);
+    }
+
+    const dH2 = new Array(n2).fill(0);
+    for (let i = 0; i < n2; i++) {
+      let s = 0;
+      for (let j = 0; j < n3; j++) s += dOut[j] * this.w3[i][j];
+      dH2[i] = s * actDeriv(z2[i]);
+    }
+
+    const dH1 = new Array(n1).fill(0);
+    for (let i = 0; i < n1; i++) {
+      let s = 0;
+      for (let j = 0; j < n2; j++) s += dH2[j] * this.w2[i][j];
+      dH1[i] = s * actDeriv(z1[i]);
+    }
+
+    for (let j = 0; j < n3; j++) {
+      this.b3[j] -= lr * dOut[j];
+      for (let i = 0; i < n2; i++) this.w3[i][j] -= lr * dOut[j] * h2[i];
+    }
+    for (let j = 0; j < n2; j++) {
+      this.b2[j] -= lr * dH2[j];
+      for (let i = 0; i < n1; i++) this.w2[i][j] -= lr * dH2[j] * h1[i];
+    }
+    for (let j = 0; j < n1; j++) {
+      this.b1[j] -= lr * dH1[j];
+      for (let i = 0; i < n0; i++) this.w1[i][j] -= lr * dH1[j] * inputs[i];
+    }
+
+    return loss / n3;
+  }
+}
+
+export interface MLPSerialized {
+  v: 1;
+  layerSizes: number[];
+  activation: ActivationName;
+  flat: number[];
+}
+
+function sigmoidDerivFromZ(z: number): number {
+  const s = 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, z))));
+  return s * (1 - s);
+}
+
+function reluDeriv(z: number): number {
+  return z > 0 ? 1 : 0;
+}
+
+function tanhDeriv(z: number): number {
+  const t = Math.tanh(z);
+  return 1 - t * t;
+}
+
+function getActivationDeriv(name: ActivationName): (z: number) => number {
+  switch (name) {
+    case 'sigmoid':
+      return sigmoidDerivFromZ;
+    case 'relu':
+      return reluDeriv;
+    case 'tanh':
+      return tanhDeriv;
+    default:
+      return sigmoidDerivFromZ;
+  }
 }
