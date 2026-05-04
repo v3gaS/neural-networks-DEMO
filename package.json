@@ -2,7 +2,16 @@
   "name": "neural-network-visual-simulator",
   "private": true,
   "version": "1.0.0",
+  "description": "Neural Network Visual Simulator (NNVS) — browser MLP brain viz + autonomous agent sim",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/v3gaS/neural-networks-DEMO.git"
+  },
+  "homepage": "https://github.com/v3gaS/neural-networks-DEMO#readme",
+  "bugs": {
+    "url": "https://github.com/v3gaS/neural-networks-DEMO/issues"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

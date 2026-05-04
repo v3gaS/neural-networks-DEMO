@@ -1,10 +1,12 @@
 # Neural Network Visual Simulator (NNVS)
 
+**Official repository:** [github.com/v3gaS/neural-networks-DEMO](https://github.com/v3gaS/neural-networks-DEMO)
+
 **Search-friendly:** *neural network visualizer*, *MLP visualization*, *Three.js brain graph*, *autonomous agent demo*, *browser machine learning education*.
 
 An interactive **multi-layer perceptron (MLP)** “brain” for a small autonomous agent, visualized in real time in the browser. The network is drawn in **WebGL (Three.js)** with bloom, instanced neurons, weighted edges, and flowing signal particles. A top-down world uses **high-DPI Canvas2D** (gradients, trails, day/night). You can drive inputs manually, run a live simulation, **evolve** or **imitation-train** weights, and **share** a reproducible brain via URL or local storage.
 
-> **If you use or adapt this project, please give credit** by linking to this repository and mentioning the project name. See [Attribution](#attribution) below.
+> **If you use or adapt this project, please give credit** by linking to [**this repository**](https://github.com/v3gaS/neural-networks-DEMO) and mentioning the project name. See [Attribution](#attribution) below.
 
 ## For visitors on GitHub
 
@@ -19,6 +21,11 @@ An interactive **multi-layer perceptron (MLP)** “brain” for a small autonomo
 | [`LICENSE`](./LICENSE) | MIT License |
 
 **Primary entry for development:** clone the repo, then `npm install` and `npm run dev` — the UI loads from Vite’s dev server.
+
+```bash
+git clone https://github.com/v3gaS/neural-networks-DEMO.git
+cd neural-networks-DEMO
+```
 
 ## Quick start
 
@@ -92,7 +99,10 @@ A modern browser with **WebGL2**. If WebGL fails, try **Quality: Low** or check 
 
 ## Attribution
 
-This project is **open source** under the [MIT License](./LICENSE). We ask that you **credit this repository** if you use the code, assets, or ideas in your own project, course, or video—e.g. link to the repo and name **Neural Network Visual Simulator (NNVS)**. Not required for strict legal compliance of MIT, but appreciated for discoverability and fair recognition of the maintainers’ work.
+This project is **open source** under the [MIT License](./LICENSE). We ask that you **credit this repository** if you use the code, assets, or ideas in your own project, course, or video—e.g. link to **[Neural Network Visual Simulator on GitHub](https://github.com/v3gaS/neural-networks-DEMO)** and name **Neural Network Visual Simulator (NNVS)**. Not required for strict legal compliance of MIT, but appreciated for discoverability and fair recognition of the maintainers’ work.
+
+**Suggested credit line:**  
+“Based on [Neural Network Visual Simulator](https://github.com/v3gaS/neural-networks-DEMO) (MIT License).”
 
 ---
 

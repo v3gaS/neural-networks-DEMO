@@ -1,5 +1,7 @@
 # Neural Network Visual Simulator (NNVS)
 
+**Canonical source:** [github.com/v3gaS/neural-networks-DEMO](https://github.com/v3gaS/neural-networks-DEMO)
+
 **An educational project to see how a multi-layer perceptron can turn sensory inputs into actions for an autonomous agent — with full in-browser visualization.**
 
 This document complements the main **[README](./README.md)** with teaching context. The **current application** is the Vite + TypeScript app (`npm run dev`); a **legacy single-file** version still exists as [`agent.html`](./agent.html) for static hosting without a build step.
@@ -110,7 +112,7 @@ Open [`agent.html`](./agent.html) in a browser — no install. This build may la
 
 ## Attribution
 
-If you use this project in teaching, a fork, a video, or a derivative tool, **please credit the source repository** and the name **Neural Network Visual Simulator (NNVS)**. Details are in the [README](./README.md#attribution).
+If you use this project in teaching, a fork, a video, or a derivative tool, **please credit the source repository** ([neural-networks-DEMO](https://github.com/v3gaS/neural-networks-DEMO)) and the name **Neural Network Visual Simulator (NNVS)**. Details are in the [README](./README.md#attribution).
 
 ---
 
